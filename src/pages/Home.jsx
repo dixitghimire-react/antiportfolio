@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { FaGithub, FaLinkedin, FaEnvelope, FaExternalLinkAlt } from 'react-icons/fa';
+import { FaGithub, FaLinkedin, FaInstagram, FaEnvelope, FaExternalLinkAlt } from 'react-icons/fa';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { CheckCircle2, AlertCircle, Loader2, X } from 'lucide-react';
 import gsap from 'gsap';
@@ -796,7 +796,8 @@ const Home = () => {
           {[
             { href: "mailto:dixitghi69@gmail.com", icon: FaEnvelope, label: "Email" },
             { href: "https://github.com/dixitghimire-react", icon: FaGithub, label: "GitHub", target: "_blank" },
-            { href: "https://www.linkedin.com/in/dixit-gh-a480913b4/", icon: FaLinkedin, label: "LinkedIn", target: "_blank" }
+            { href: "https://www.linkedin.com/in/dixit-gh-a480913b4/", icon: FaLinkedin, label: "LinkedIn", target: "_blank" },
+            { href: "https://www.instagram.com/dixitghimire__/", icon: FaInstagram, label: "Instagram", target: "_blank" }
           ].map((social, idx) => (
             <motion.a 
               key={idx}

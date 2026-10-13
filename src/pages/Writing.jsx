@@ -206,6 +206,29 @@ loving you was the most beautiful feeling
 I had ever known.`
     },
     {
+      title: "WORLDS APART",
+      image: "",
+      content: `We shared our hours, hand in hand,
+But built our hopes on shifting sand.
+You were my world, my guiding light,
+But I was just a friend in your sight.
+
+Two close souls, always side by side,
+With little wishes we tried to hide.
+We was so close, yet worlds apart,
+You held my hand, but not my heart.
+
+I kept my feelings hidden from you,
+Scared of loosing the friend I knew.
+You looked for love in someone new,
+While I stayed there, still loving you.
+
+I'll keep our memories, even when we parts,
+Some feelings stays hidden inside the heart.
+Being your friend meant more than you knows,
+And my biggest pain was never reaching you.`
+    },
+    {
       title: "Let's meet again as stranger",
       image: "/haha.jpg",
       content: `फेरि आऊ तिमी अञ्जान बनी, म फेरि तिम्रो नाम सोध्ने छु,
