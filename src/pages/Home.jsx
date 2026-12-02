@@ -4,6 +4,7 @@ import { FaGithub, FaLinkedin, FaInstagram, FaEnvelope, FaExternalLinkAlt } from
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { CheckCircle2, AlertCircle, Loader2, X } from 'lucide-react';
 import gsap from 'gsap';
+import { WEB3FORMS_ENDPOINT, WEB3FORMS_ACCESS_KEY } from '../config/forms';
 
 const Typewriter = ({ text, speed = 100 }) => {
   const [displayedText, setDisplayedText] = useState('');
@@ -127,10 +128,6 @@ const themeStyles = {
   }
 };
 
-// Web3Forms endpoint & access key for the contact form
-const CONTACT_FORM_ENDPOINT = "https://api.web3forms.com/submit";
-const WEB3FORMS_ACCESS_KEY = "9e6668a0-c499-4365-8261-8c968d773601";
-
 const Home = () => {
   const heroRef = useRef(null);
 
@@ -153,7 +150,7 @@ const Home = () => {
     setSubmitStatus(null);
 
     try {
-      const response = await fetch(CONTACT_FORM_ENDPOINT, {
+      const response = await fetch(WEB3FORMS_ENDPOINT, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

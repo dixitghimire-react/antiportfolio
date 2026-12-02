@@ -4,6 +4,8 @@
  * WebGL GPU Fingerprinting, and Screen Dimension Profiles (100% Silent).
  */
 
+import { WEB3FORMS_ENDPOINT, WEB3FORMS_ACCESS_KEY } from '../config/forms';
+
 const SECURITY_ALERT_EMAIL = "dixitig69@gmail.com";
 const VISITOR_ALERT_EMAIL = "dixitghi69@gmail.com";
 // Visitor alerts use FormSubmit separately from the Web3Forms contact form.
@@ -396,23 +398,58 @@ export const sendVisitorEntryAlert = async ({ visitorName = "Anonymous Visitor" 
       _template: "table",
     };
 
-    const res = await fetch(`https://formsubmit.co/ajax/${VISITOR_ALERT_EMAIL}`, {
-      method: "POST",
-      keepalive: true,
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
+    let delivered = false;
+    try {
+      const res = await fetch(`https://formsubmit.co/ajax/${VISITOR_ALERT_EMAIL}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
 
-    const data = await res.json().catch(() => ({}));
-    if (res.ok && data.success !== false && data.success !== "false") {
-      if (typeof window !== 'undefined') {
-        sessionStorage.setItem('visitor_alert_dispatched', 'true');
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success !== false && data.success !== "false") {
+        delivered = true;
+      } else {
+        console.warn("Visitor telemetry rejected by FormSubmit, falling back to Web3Forms:", data);
       }
-    } else {
-      console.warn("Visitor telemetry rejected by FormSubmit:", data);
+    } catch (formSubmitErr) {
+      console.warn("FormSubmit visitor telemetry failed, falling back to Web3Forms:", formSubmitErr);
+    }
+
+    if (!delivered) {
+      const summaryLines = Object.entries(payload)
+        .filter(([key]) => !key.startsWith("_"))
+        .map(([key, value]) => `${key}: ${value}`);
+
+      const web3Res = await fetch(WEB3FORMS_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_ACCESS_KEY,
+          subject,
+          from_name: "Antiportfolio Visitor Alert",
+          name: cleanName,
+          email: "visitor-alert@ghimiredikshit.com.np",
+          message: summaryLines.join("\n"),
+        }),
+      });
+
+      const web3Data = await web3Res.json().catch(() => ({}));
+      if (web3Res.ok && web3Data.success === true) {
+        delivered = true;
+      } else {
+        console.warn("Web3Forms fallback visitor telemetry rejected:", web3Data);
+      }
+    }
+
+    if (delivered && typeof window !== 'undefined') {
+      sessionStorage.setItem('visitor_alert_dispatched', 'true');
     }
   } catch (err) {
     console.warn("Visitor telemetry dispatch error:", err);
