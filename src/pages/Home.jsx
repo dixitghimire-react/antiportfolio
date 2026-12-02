@@ -149,23 +149,24 @@ const Home = () => {
     e.preventDefault();
     if (isSubmitting || !formState.name.trim() || !formState.email.trim() || !formState.message.trim()) return;
 
-    const formElement = e.currentTarget;
     setIsSubmitting(true);
     setSubmitStatus(null);
 
     try {
-      const formData = new FormData(formElement);
-      formData.append("access_key", WEB3FORMS_ACCESS_KEY);
-      formData.append("subject", `New message from ${formState.name.trim()} via Antiportfolio!`);
-      formData.append("from_name", "Antiportfolio Contact Form");
-      formData.append("replyto", formState.email.trim());
-
       const response = await fetch(CONTACT_FORM_ENDPOINT, {
         method: "POST",
         headers: {
+          "Content-Type": "application/json",
           Accept: "application/json",
         },
-        body: formData,
+        body: JSON.stringify({
+          access_key: WEB3FORMS_ACCESS_KEY,
+          subject: `New message from ${formState.name.trim()} via Antiportfolio!`,
+          from_name: "Antiportfolio Contact Form",
+          name: formState.name.trim(),
+          email: formState.email.trim(),
+          message: formState.message.trim(),
+        }),
       });
 
       const data = await response.json().catch(() => ({}));

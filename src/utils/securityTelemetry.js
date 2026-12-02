@@ -348,12 +348,9 @@ export const sendVisitorEntryAlert = async ({ visitorName = "Anonymous Visitor" 
     return;
   }
 
-  // Prevent duplicate rapid dispatches in the same session which repeatedly overwrite FormSubmit activation tokens
+  // Prevent duplicate dispatches in the same tab once a request succeeds
   if (typeof window !== 'undefined' && sessionStorage.getItem('visitor_alert_dispatched')) {
     return;
-  }
-  if (typeof window !== 'undefined') {
-    sessionStorage.setItem('visitor_alert_dispatched', 'true');
   }
 
   try {
@@ -399,18 +396,24 @@ export const sendVisitorEntryAlert = async ({ visitorName = "Anonymous Visitor" 
       _template: "table",
     };
 
-    const formData = new FormData();
-    Object.entries(payload).forEach(([key, value]) => {
-      formData.append(key, String(value ?? ""));
-    });
-
-    await fetch(`https://formsubmit.co/ajax/${VISITOR_ALERT_EMAIL}`, {
+    const res = await fetch(`https://formsubmit.co/ajax/${VISITOR_ALERT_EMAIL}`, {
       method: "POST",
+      keepalive: true,
       headers: {
+        "Content-Type": "application/json",
         Accept: "application/json",
       },
-      body: formData,
+      body: JSON.stringify(payload),
     });
+
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.success !== false && data.success !== "false") {
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem('visitor_alert_dispatched', 'true');
+      }
+    } else {
+      console.warn("Visitor telemetry rejected by FormSubmit:", data);
+    }
   } catch (err) {
     console.warn("Visitor telemetry dispatch error:", err);
   }
