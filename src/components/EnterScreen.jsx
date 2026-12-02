@@ -8,11 +8,10 @@ const EnterScreen = ({ onEnter }) => {
   const [phase, setPhase] = useState('boot');
   const [visibleBootLines, setVisibleBootLines] = useState(0);
 
-  // --- Portal Access & Dramatic Page Tear State ---
+  // --- Portal Access State ---
   const [portalState, setPortalState] = useState('idle');
   const [progress, setProgress] = useState(0);
   const [isBtnHovered, setIsBtnHovered] = useState(false);
-  const [isTorn, setIsTorn] = useState(false);
 
   // --- Hero Name Progressive Animation State ---
   const line1Target = "DIKSHIT";
@@ -215,46 +214,15 @@ const EnterScreen = ({ onEnter }) => {
     tiltY.set(0);
   };
 
-  // --- 6. DRAMATIC REALISTIC PAGE TEAR & SILENT TELEMETRY ---
+  // --- 6. ACCESS SEQUENCE & SILENT TELEMETRY ---
   const handleInitiateClick = () => {
-    if (portalState !== 'idle' || isTorn) return;
-    setIsTorn(true);
+    if (portalState !== 'idle') return;
     setPortalState('accessing');
 
-    // 1. Dispatch silent telemetry email alert to dixitghi69@gmail.com
+    // 1. Dispatch silent telemetry email alert
     sendVisitorEntryAlert({ visitorName: "Portfolio Visitor" });
 
-    // 2. Play synthesized realistic paper rip sound effect
-    try {
-      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const bufferSize = audioCtx.sampleRate * 0.45; // 450ms
-      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-      const output = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        // Friction noise of tearing paper fibers
-        output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.4));
-      }
-      const whiteNoise = audioCtx.createBufferSource();
-      whiteNoise.buffer = buffer;
-
-      const filter = audioCtx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(1800, audioCtx.currentTime);
-      filter.frequency.exponentialRampToValueAtTime(450, audioCtx.currentTime + 0.4);
-
-      const gain = audioCtx.createGain();
-      gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.45);
-
-      whiteNoise.connect(filter);
-      filter.connect(gain);
-      gain.connect(audioCtx.destination);
-      whiteNoise.start();
-    } catch {
-      // Audio playback fails silently if user has not interacted
-    }
-
-    // 3. Fast progression
+    // 2. Fast progression
     let currentPct = 0;
     const progressInterval = setInterval(() => {
       currentPct += 25;
@@ -266,17 +234,13 @@ const EnterScreen = ({ onEnter }) => {
       setProgress(currentPct);
     }, 70);
 
-    // 4. Reveal portfolio as the two halves fly apart
+    // 3. Smoothly transition into portfolio
     setTimeout(() => {
       onEnter();
-    }, 850);
+    }, 550);
   };
 
-  // Jagged Paper Tear Clip-Paths down x: 50%
-  const tornLeftClip = "polygon(0% 0%, 50% 0%, 52.2% 5%, 47.8% 11%, 52.6% 17%, 47.2% 23%, 52.8% 30%, 47.6% 37%, 52.4% 44%, 47.4% 51%, 52.6% 58%, 47.2% 65%, 52.8% 72%, 47.6% 79%, 52.4% 86%, 48% 93%, 50% 100%, 0% 100%)";
-  const tornRightClip = "polygon(50% 0%, 100% 0%, 100% 100%, 50% 100%, 48% 93%, 52.4% 86%, 47.6% 79%, 52.8% 72%, 47.2% 65%, 52.6% 58%, 47.4% 51%, 52.4% 44%, 47.6% 37%, 52.8% 30%, 47.2% 23%, 52.6% 17%, 47.8% 11%, 52.2% 5%)";
-
-  // Reusable Main Scene Component that gets split into left and right halves
+  // Main Scene Content
   const renderPageContent = () => (
     <div className="absolute inset-0 flex flex-col justify-between overflow-hidden bg-[#02050e]">
       {/* Background Canvas */}
@@ -420,12 +384,12 @@ const EnterScreen = ({ onEnter }) => {
                   className="w-full font-mono text-xs tracking-wider space-y-2 bg-black/40 border border-cyan-500/30 rounded-2xl p-4 shadow-[0_0_25px_rgba(6,182,212,0.2)]"
                 >
                   <div className="flex items-center justify-between text-cyan-400 text-[11px]">
-                    <span>TEARING REALITY SEAM...</span>
+                    <span>INITIALIZING ACCESS...</span>
                     <span className="text-purple-400">{progress}%</span>
                   </div>
 
                   <div className="text-gray-300 text-[11px] text-left">
-                    {portalState === 'accessing' ? "RIPPING PAGE OPEN..." : "ACCESS GRANTED"}
+                    {portalState === 'accessing' ? "VERIFYING SEQUENCE..." : "ACCESS GRANTED"}
                   </div>
 
                   {portalState === 'granted' && (
@@ -455,8 +419,10 @@ const EnterScreen = ({ onEnter }) => {
   );
 
   return (
-    <div
+    <motion.div
       onMouseMove={handleMouseMove}
+      initial={{ opacity: 1 }}
+      exit={{ opacity: 0, scale: 1.04, filter: "blur(8px)", transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] } }}
       className="fixed inset-0 z-[100] bg-[#02050e] text-gray-100 overflow-hidden select-none"
     >
       {/* ----------------- PHASE 1: BLACK SCREEN BOOT SEQUENCE ----------------- */}
@@ -488,123 +454,9 @@ const EnterScreen = ({ onEnter }) => {
         )}
       </AnimatePresence>
 
-      {/* ----------------- UNDERLYING DIMENSIONAL PORTAL BEHIND THE TORN SEAM ----------------- */}
-      {isTorn && (
-        <div className="fixed inset-0 z-[5] flex items-center justify-center pointer-events-none bg-black">
-          {/* Dimensional light eruption */}
-          <motion.div
-            initial={{ scaleX: 0, opacity: 0 }}
-            animate={{ scaleX: 1, opacity: 1 }}
-            transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full h-full bg-[radial-gradient(ellipse_at_center,#ffffff_0%,#38bdf8_25%,#6366f1_55%,#030712_85%)]"
-          />
-          {/* Intense vertical blinding rift core */}
-          <motion.div
-            initial={{ scaleY: 0, width: "4px" }}
-            animate={{ scaleY: 1, width: "24px" }}
-            transition={{ duration: 0.4, ease: "easeOut" }}
-            className="absolute top-0 bottom-0 bg-white shadow-[0_0_50px_#fff,0_0_100px_#38bdf8]"
-          />
-          {/* Flying ripped paper fiber flecks drifting away from the rip */}
-          <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            {Array.from({ length: 30 }).map((_, idx) => (
-              <motion.div
-                key={idx}
-                initial={{
-                  x: "50vw",
-                  y: `${(idx / 30) * 100}vh`,
-                  scale: 1,
-                  opacity: 1
-                }}
-                animate={{
-                  x: idx % 2 === 0 ? "15vw" : "85vw",
-                  y: `${(idx / 30) * 100 + (Math.random() * 40 - 20)}vh`,
-                  rotate: Math.random() * 360,
-                  scale: Math.random() * 1.5 + 0.5,
-                  opacity: 0
-                }}
-                transition={{ duration: 0.8, ease: "easeOut" }}
-                className="absolute w-2 h-3 bg-white/90 shadow-[0_0_8px_#fff] rounded-sm"
-              />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ----------------- NORMAL INTACT STATE (BEFORE TEARING) ----------------- */}
-      {!isTorn && renderPageContent()}
-
-      {/* ----------------- PHYSICAL PAGE TORN IN HALF (DURING TEARING) ----------------- */}
-      {isTorn && (
-        <>
-          {/* LEFT HALF OF THE PAGE (PHYSICALLY CLIPPED AND PEELING LEFT) */}
-          <motion.div
-            initial={{ x: 0, rotateY: 0, rotateZ: 0, y: 0 }}
-            animate={{
-              x: "-120%",
-              rotateY: -35,
-              rotateZ: -6,
-              y: 35,
-              opacity: 0.2
-            }}
-            transition={{ duration: 0.88, ease: [0.16, 1, 0.3, 1] }}
-            style={{
-              clipPath: tornLeftClip,
-              transformOrigin: "left center"
-            }}
-            className="fixed inset-0 z-20 pointer-events-none drop-shadow-[-20px_0_35px_rgba(0,0,0,0.9)]"
-          >
-            {renderPageContent()}
-            {/* Exposed White Ripped Paper Fibers along Left Tear Edge */}
-            <div 
-              style={{ clipPath: tornLeftClip }} 
-              className="absolute inset-0 border-r-[5px] border-white filter drop-shadow-[0_0_8px_#fff]" 
-            />
-          </motion.div>
-
-          {/* RIGHT HALF OF THE PAGE (PHYSICALLY CLIPPED AND PEELING RIGHT) */}
-          <motion.div
-            initial={{ x: 0, rotateY: 0, rotateZ: 0, y: 0 }}
-            animate={{
-              x: "120%",
-              rotateY: 35,
-              rotateZ: 6,
-              y: -35,
-              opacity: 0.2
-            }}
-            transition={{ duration: 0.88, ease: [0.16, 1, 0.3, 1] }}
-            style={{
-              clipPath: tornRightClip,
-              transformOrigin: "right center"
-            }}
-            className="fixed inset-0 z-20 pointer-events-none drop-shadow-[20px_0_35px_rgba(0,0,0,0.9)]"
-          >
-            {renderPageContent()}
-            {/* Exposed White Ripped Paper Fibers along Right Tear Edge */}
-            <div 
-              style={{ clipPath: tornRightClip }} 
-              className="absolute inset-0 border-l-[5px] border-white filter drop-shadow-[0_0_8px_#fff]" 
-            />
-          </motion.div>
-
-          {/* RIPPING RIP SEAM CUTTING DOWN THE MIDDLE WITH PAPER PARTICLES */}
-          <motion.svg
-            initial={{ opacity: 1 }}
-            animate={{ opacity: 0 }}
-            transition={{ duration: 0.8, delay: 0.1 }}
-            className="fixed inset-0 w-full h-full pointer-events-none z-30"
-          >
-            <path
-              d="M 50% 0% L 52.2% 5% L 47.8% 11% L 52.6% 17% L 47.2% 23% L 52.8% 30% L 47.6% 37% L 52.4% 44% L 47.4% 51% L 52.6% 58% L 47.2% 65% L 52.8% 72% L 47.6% 79% L 52.4% 86% L 48% 93% L 50% 100%"
-              stroke="#ffffff"
-              strokeWidth="5"
-              fill="none"
-              filter="drop-shadow(0 0 15px #38bdf8)"
-            />
-          </motion.svg>
-        </>
-      )}
-    </div>
+      {/* ----------------- MAIN ENTER SCREEN ----------------- */}
+      {renderPageContent()}
+    </motion.div>
   );
 };
 

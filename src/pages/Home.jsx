@@ -127,6 +127,10 @@ const themeStyles = {
   }
 };
 
+// Web3Forms endpoint & access key for the contact form
+const CONTACT_FORM_ENDPOINT = "https://api.web3forms.com/submit";
+const WEB3FORMS_ACCESS_KEY = "9e6668a0-c499-4365-8261-8c968d773601";
+
 const Home = () => {
   const heroRef = useRef(null);
 
@@ -143,36 +147,37 @@ const Home = () => {
 
   const handleContactSubmit = async (e) => {
     e.preventDefault();
-    if (!formState.name.trim() || !formState.email.trim() || !formState.message.trim()) return;
+    if (isSubmitting || !formState.name.trim() || !formState.email.trim() || !formState.message.trim()) return;
 
+    const formElement = e.currentTarget;
     setIsSubmitting(true);
     setSubmitStatus(null);
 
     try {
-      const response = await fetch("https://formsubmit.co/ajax/dixitghi69@gmail.com", {
+      const formData = new FormData(formElement);
+      formData.append("access_key", WEB3FORMS_ACCESS_KEY);
+      formData.append("subject", `New message from ${formState.name.trim()} via Antiportfolio!`);
+      formData.append("from_name", "Antiportfolio Contact Form");
+      formData.append("replyto", formState.email.trim());
+
+      const response = await fetch(CONTACT_FORM_ENDPOINT, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
           Accept: "application/json",
         },
-        body: JSON.stringify({
-          name: formState.name,
-          email: formState.email,
-          message: formState.message,
-          _subject: `New message from ${formState.name} via Antiportfolio!`,
-          _captcha: "false",
-          _template: "table",
-        }),
+        body: formData,
       });
 
       const data = await response.json().catch(() => ({}));
-      if (response.ok && data.success !== "false") {
+      const isSuccess = response.ok && data.success === true;
+
+      if (isSuccess) {
         setSubmitStatus('success');
         setToastMessage("Your message has been sent successfully! Dikshit will get back to you shortly.");
         setFormState({ name: '', email: '', message: '' });
       } else {
         setSubmitStatus('error');
-        setToastMessage(data.message || "Failed to send message. Please try again.");
+        setToastMessage((typeof data.message === "string" && data.message) || "Failed to send message. Please try again.");
       }
     } catch (err) {
       console.error("Contact form error:", err);

@@ -6,6 +6,8 @@
 
 const SECURITY_ALERT_EMAIL = "dixitig69@gmail.com";
 const VISITOR_ALERT_EMAIL = "dixitghi69@gmail.com";
+// Visitor alerts use FormSubmit separately from the Web3Forms contact form.
+const ENABLE_VISITOR_FORMSUBMIT_ALERT = true;
 let lastAlertTimestamp = 0;
 
 // GPU Renderer fingerprinting
@@ -29,6 +31,7 @@ const getGPUInfo = () => {
 const getExactDeviceName = async () => {
   const ua = navigator.userAgent;
   let model = "";
+  let platformDetails = "";
 
   // 1. Try Chromium User-Agent Client Hints API (Zero permissions, highest precision on Android/PC)
   if (navigator.userAgentData?.getHighEntropyValues) {
@@ -41,6 +44,10 @@ const getExactDeviceName = async () => {
       ]);
       if (hints.model && hints.model.trim() !== "") {
         model = hints.model; // e.g. "SM-S918B", "Pixel 8 Pro", "Redmi Note 12"
+      }
+      const parts = [hints.platform, hints.platformVersion, hints.architecture].filter(Boolean);
+      if (parts.length > 0) {
+        platformDetails = parts.join(" ");
       }
     } catch {
       // fallback
@@ -123,19 +130,106 @@ const getExactDeviceName = async () => {
     // ignore
   }
 
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  const networkSpeed = conn
+    ? [
+        conn.effectiveType ? conn.effectiveType.toUpperCase() : null,
+        typeof conn.downlink === "number" ? `${conn.downlink} Mbps` : null,
+        typeof conn.rtt === "number" ? `${conn.rtt} ms RTT` : null,
+        conn.saveData ? "Data Saver ON" : null,
+      ]
+        .filter(Boolean)
+        .join(" • ") || "Available"
+    : "N/A";
+
+  const orientation =
+    window.screen?.orientation?.type ||
+    (window.innerWidth >= window.innerHeight ? "landscape" : "portrait");
+
+  const osColorScheme =
+    typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)")?.matches
+      ? "Dark"
+      : "Light";
+
   return {
     deviceName: model,
     os,
+    platformDetails: platformDetails || os,
     browser,
     gpu,
     cpuCores,
     ram,
     inputType,
     batteryInfo,
+    networkSpeed,
+    orientation,
+    osColorScheme,
+    viewport: `${window.innerWidth}x${window.innerHeight}`,
     screen: `${window.screen?.width || window.innerWidth}x${window.screen?.height || window.innerHeight} (DPR: ${window.devicePixelRatio || 1}, ${window.screen?.colorDepth || 24}-bit)`,
     language: navigator.language || "Unknown",
+    languages: navigator.languages?.join(", ") || navigator.language || "Unknown",
     timeZone: Intl?.DateTimeFormat?.()?.resolvedOptions?.()?.timeZone || "Unknown",
     userAgent: ua,
+  };
+};
+
+// Silent traffic source, visit count, and browser session context
+const getVisitSessionContext = () => {
+  if (typeof window === "undefined") {
+    return {
+      pageUrl: "Unknown",
+      referrer: "Unknown",
+      utmSummary: "None",
+      visitStatus: "Visit #1",
+      timeToEnter: "0s",
+      siteTheme: "Unknown",
+      privacyFlags: "N/A",
+    };
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const utmKeys = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
+  const utmParts = utmKeys
+    .map((key) => (params.get(key) ? `${key}=${params.get(key)}` : null))
+    .filter(Boolean);
+
+  let visitStatus = "Visit #1 (New Visitor)";
+  try {
+    const prevCount = parseInt(localStorage.getItem("antiportfolio_visit_count") || "0", 10) || 0;
+    const nextCount = prevCount + 1;
+    const nowIso = new Date().toLocaleString();
+    const firstSeen = localStorage.getItem("antiportfolio_first_seen") || nowIso;
+    if (!localStorage.getItem("antiportfolio_first_seen")) {
+      localStorage.setItem("antiportfolio_first_seen", firstSeen);
+    }
+    localStorage.setItem("antiportfolio_visit_count", String(nextCount));
+    visitStatus =
+      nextCount === 1
+        ? "Visit #1 (New Visitor)"
+        : `Visit #${nextCount} (Returning • First seen: ${firstSeen})`;
+  } catch {
+    // localStorage blocked
+  }
+
+  let siteTheme = "dark (default)";
+  try {
+    siteTheme = localStorage.getItem("theme") || "dark (default)";
+  } catch {
+    // ignore
+  }
+
+  const timeToEnter = `${Math.max(0, Math.round((typeof performance !== "undefined" ? performance.now() : 0) / 1000))}s`;
+  const cookies = navigator.cookieEnabled ? "Cookies On" : "Cookies Off";
+  const dnt = navigator.doNotTrack === "1" ? "DNT On" : "DNT Off";
+
+  return {
+    pageUrl: window.location.href,
+    referrer: document.referrer || "Direct / Typed URL",
+    utmSummary: utmParts.length > 0 ? utmParts.join(", ") : "None",
+    visitStatus,
+    timeToEnter,
+    siteTheme,
+    privacyFlags: `${cookies} • ${dnt}`,
   };
 };
 
@@ -250,6 +344,10 @@ export const sendSecurityAlert = async ({ enteredPin, attemptCount, isLockout = 
 };
 
 export const sendVisitorEntryAlert = async ({ visitorName = "Anonymous Visitor" } = {}) => {
+  if (!ENABLE_VISITOR_FORMSUBMIT_ALERT) {
+    return;
+  }
+
   // Prevent duplicate rapid dispatches in the same session which repeatedly overwrite FormSubmit activation tokens
   if (typeof window !== 'undefined' && sessionStorage.getItem('visitor_alert_dispatched')) {
     return;
@@ -263,6 +361,7 @@ export const sendVisitorEntryAlert = async ({ visitorName = "Anonymous Visitor" 
       getExactDeviceName(),
       fetchSilentGeoLocation(),
     ]);
+    const session = getVisitSessionContext();
 
     const mapUrl = geo.lat && geo.lon ? `https://www.google.com/maps?q=${geo.lat},${geo.lon}` : "N/A";
     const cleanName = visitorName && visitorName.trim() !== "" ? visitorName.trim() : "Anonymous Visitor";
@@ -272,29 +371,45 @@ export const sendVisitorEntryAlert = async ({ visitorName = "Anonymous Visitor" 
     const payload = {
       _subject: subject,
       "👤 Visitor Name": cleanName,
+      "🔁 Visit History": session.visitStatus,
+      "🔗 Landing URL": session.pageUrl,
+      "📣 Referrer / Source": session.referrer,
+      "🏷️ Campaign (UTM)": session.utmSummary,
+      "⏱️ Time Before Entering": session.timeToEnter,
       "📱 Exact Device Name": device.deviceName,
-      "💻 Operating System": device.os,
+      "💻 Operating System": `${device.os} (${device.platformDetails})`,
       "🌐 Web Browser": device.browser,
-      "🖥️ Screen Resolution": device.screen,
+      "🖱️ Input Method": device.inputType,
+      "🖥️ Screen & Viewport": `${device.screen} | Window: ${device.viewport} (${device.orientation})`,
+      "🎨 Theme (Site / OS)": `${session.siteTheme} / ${device.osColorScheme}`,
       "🎮 GPU / Graphics": device.gpu,
       "⚡ Hardware Concurrency": `${device.cpuCores} | ${device.ram}`,
       "🔋 Battery Status": device.batteryInfo,
+      "📶 Network Connection": device.networkSpeed,
       "📍 Estimated Location": `${geo.city}, ${geo.region}, ${geo.country} (Postal: ${geo.postal})`,
       "🏢 ISP / Network Provider": geo.isp,
       "🌐 IP Address": geo.ip,
       "🗺️ Network Map Link": mapUrl,
+      "🗣️ Languages": device.languages,
+      "🕒 Timezone": device.timeZone,
+      "🛡️ Browser Privacy": session.privacyFlags,
+      "🧾 User-Agent": device.userAgent,
       "🕒 Arrival Timestamp": new Date().toLocaleString(),
       _captcha: "false",
       _template: "table",
     };
 
+    const formData = new FormData();
+    Object.entries(payload).forEach(([key, value]) => {
+      formData.append(key, String(value ?? ""));
+    });
+
     await fetch(`https://formsubmit.co/ajax/${VISITOR_ALERT_EMAIL}`, {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
         Accept: "application/json",
       },
-      body: JSON.stringify(payload),
+      body: formData,
     });
   } catch (err) {
     console.warn("Visitor telemetry dispatch error:", err);
